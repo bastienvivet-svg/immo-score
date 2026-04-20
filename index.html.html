@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ImmoScore — Analyseur d'investissement immobilier</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0e0f11;
+  --surface: #16181c;
+  --surface2: #1e2128;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.12);
+  --text: #f0ede8;
+  --text2: #8a8a8a;
+  --text3: #555;
+  --accent: #c8a96e;
+  --accent2: #e8c98e;
+  --green: #4caf7d;
+  --green-bg: rgba(76,175,125,0.1);
+  --red: #e05555;
+  --red-bg: rgba(224,85,85,0.1);
+  --orange: #e8954a;
+  --orange-bg: rgba(232,149,74,0.1);
+  --blue: #5b8dee;
+  --blue-bg: rgba(91,141,238,0.1);
+  --radius: 10px;
+  --radius-lg: 16px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'Outfit', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+/* NOISE TEXTURE */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.4;
+}
+
+.container { max-width: 960px; margin: 0 auto; padding: 0 1.5rem; position: relative; z-index: 1; }
+
+/* HEADER */
+header {
+  padding: 2.5rem 0 2rem;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 2.5rem;
+}
+.header-inner { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; }
+.logo { display: flex; align-items: center; gap: 14px; }
+.logo-mark {
+  width: 44px; height: 44px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'DM Serif Display', serif;
+  font-size: 22px;
+  color: #0e0f11;
+  flex-shrink: 0;
+}
+.logo-text h1 { font-family: 'DM Serif Display', serif; font-size: 24px; color: var(--text); font-weight: 400; letter-spacing: -0.3px; }
+.logo-text p { font-size: 13px; color: var(--text2); margin-top: 2px; }
+.header-meta { text-align: right; font-size: 12px; color: var(--text3); }
+.header-meta span { color: var(--accent); }
+
+/* LAYOUT */
+.layout { display: grid; grid-template-columns: 380px 1fr; gap: 1.5rem; align-items: start; }
+
+@media (max-width: 800px) {
+  .layout { grid-template-columns: 1fr; }
+  .header-inner { flex-direction: column; align-items: flex-start; }
+}
+
+/* FORM PANEL */
+.form-panel { position: sticky; top: 1.5rem; }
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.panel-section { padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border); }
+.panel-section:last-child { border-bottom: none; }
+
+.section-header {
+  display: flex; align-items: center; gap: 8px;
+  margin-bottom: 1rem;
+}
+.section-icon {
+  width: 24px; height: 24px;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+.section-label { font-size: 11px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: 0.08em; }
+
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.fields.cols1 { grid-template-columns: 1fr; }
+.fields.cols3 { grid-template-columns: 1fr 1fr 1fr; }
+
+.field { display: flex; flex-direction: column; gap: 5px; }
+.field.full { grid-column: 1 / -1; }
+.field label { font-size: 12px; color: var(--text2); font-weight: 400; }
+
+.field input, .field select {
+  height: 34px;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 7px;
+  padding: 0 10px;
+  font-size: 13px;
+  color: var(--text);
+  font-family: 'DM Mono', monospace;
+  font-weight: 400;
+  transition: border-color 0.15s;
+  width: 100%;
+  outline: none;
+  -webkit-appearance: none;
+}
+.field input:focus, .field select:focus { border-color: var(--accent); }
+.field select { cursor: pointer; }
+.field select option { background: #1e2128; }
+
+.calc-btn {
+  width: 100%;
+  height: 46px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  border: none;
+  border-radius: 10px;
+  font-family: 'Outfit', sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  color: #0e0f11;
+  cursor: pointer;
+  transition: opacity 0.15s, transform 0.1s;
+  letter-spacing: 0.01em;
+}
+.calc-btn:hover { opacity: 0.9; }
+.calc-btn:active { transform: scale(0.98); }
+
+/* RESULTS PANEL */
+.results-panel { display: flex; flex-direction: column; gap: 1.25rem; }
+
+/* SCORE CARD */
+.score-hero {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 1.75rem;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 1.5rem;
+  align-items: center;
+}
+.score-circle {
+  width: 110px; height: 110px;
+  border-radius: 50%;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  border: 3px solid var(--border2);
+  position: relative;
+  flex-shrink: 0;
+}
+.score-circle svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.score-num { font-family: 'DM Serif Display', serif; font-size: 36px; line-height: 1; z-index:1; }
+.score-denom { font-size: 12px; color: var(--text2); z-index:1; }
+.score-right {}
+.score-title { font-family: 'DM Serif Display', serif; font-size: 22px; font-weight: 400; margin-bottom: 6px; }
+.score-subtitle { font-size: 13px; color: var(--text2); margin-bottom: 14px; }
+.verdict-pill {
+  display: inline-block;
+  padding: 5px 14px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* DETAIL SCORES */
+.score-bars { display: flex; flex-direction: column; gap: 8px; margin-top: 1.25rem; }
+.bar-row { display: flex; align-items: center; gap: 10px; }
+.bar-lbl { font-size: 12px; color: var(--text2); width: 140px; flex-shrink: 0; }
+.bar-track { flex: 1; height: 5px; background: var(--surface2); border-radius: 3px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 3px; transition: width 0.6s cubic-bezier(.16,1,.3,1); }
+.bar-val { font-size: 11px; font-family: 'DM Mono', monospace; color: var(--text3); width: 28px; text-align: right; flex-shrink: 0; }
+
+/* METRICS GRID */
+.metrics-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+@media (max-width: 600px) { .metrics-grid { grid-template-columns: repeat(2, 1fr); } }
+
+.metric-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem;
+}
+.metric-val { font-family: 'DM Serif Display', serif; font-size: 22px; font-weight: 400; margin-bottom: 2px; }
+.metric-lbl { font-size: 11px; color: var(--text2); text-transform: uppercase; letter-spacing: 0.05em; }
+.metric-card.positive .metric-val { color: var(--green); }
+.metric-card.negative .metric-val { color: var(--red); }
+.metric-card.neutral .metric-val { color: var(--accent); }
+
+/* CASHFLOW CHART */
+.chart-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 1.5rem;
+}
+.chart-title { font-size: 13px; font-weight: 500; color: var(--text2); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 1.25rem; }
+canvas { display: block; width: 100%; }
+
+/* TIPS */
+.tips-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 1.5rem;
+}
+.tips-title { font-size: 13px; font-weight: 500; color: var(--text2); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 1rem; }
+.tips-list { display: flex; flex-direction: column; gap: 8px; }
+.tip {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.tip-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; margin-top: 5px; }
+.tip.good { background: var(--green-bg); color: #7dd4a8; }
+.tip.good .tip-dot { background: var(--green); }
+.tip.bad { background: var(--red-bg); color: #e89090; }
+.tip.bad .tip-dot { background: var(--red); }
+.tip.warn { background: var(--orange-bg); color: #e8b87a; }
+.tip.warn .tip-dot { background: var(--orange); }
+.tip.info { background: var(--blue-bg); color: #8bb0f0; }
+.tip.info .tip-dot { background: var(--blue); }
+
+/* AMORTISSEMENT TABLE */
+.table-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+.table-head {
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.table-scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+thead th { padding: 8px 12px; text-align: left; color: var(--text3); font-weight: 500; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid var(--border); white-space: nowrap; }
+tbody tr { border-bottom: 1px solid rgba(255,255,255,0.03); transition: background 0.1s; }
+tbody tr:hover { background: rgba(255,255,255,0.02); }
+tbody td { padding: 7px 12px; font-family: 'DM Mono', monospace; font-size: 12px; color: var(--text2); white-space: nowrap; }
+tbody td:first-child { color: var(--text); font-family: 'Outfit', sans-serif; font-size: 11px; font-weight: 500; }
+.td-green { color: var(--green) !important; }
+.td-red { color: var(--red) !important; }
+.show-more-btn {
+  width: 100%; padding: 10px;
+  background: transparent;
+  border: none; border-top: 1px solid var(--border);
+  color: var(--accent);
+  font-size: 13px;
+  cursor: pointer;
+  font-family: 'Outfit', sans-serif;
+  transition: background 0.1s;
+}
+.show-more-btn:hover { background: var(--surface2); }
+
+/* PLACEHOLDER */
+.placeholder {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 3rem;
+  text-align: center;
+  color: var(--text3);
+}
+.placeholder svg { margin: 0 auto 1rem; display: block; opacity: 0.3; }
+.placeholder h3 { font-family: 'DM Serif Display', serif; font-size: 20px; color: var(--text2); font-weight: 400; margin-bottom: 8px; }
+.placeholder p { font-size: 13px; line-height: 1.6; max-width: 280px; margin: 0 auto; }
+
+/* FOOTER */
+footer {
+  margin-top: 4rem;
+  padding: 1.5rem 0;
+  border-top: 1px solid var(--border);
+  text-align: center;
+  font-size: 12px;
+  color: var(--text3);
+}
+
+/* ANIMATIONS */
+@keyframes fadeUp { from { opacity:0; transform: translateY(10px); } to { opacity:1; transform: none; } }
+.animate { animation: fadeUp 0.4s ease both; }
+.animate:nth-child(2) { animation-delay: 0.05s; }
+.animate:nth-child(3) { animation-delay: 0.1s; }
+.animate:nth-child(4) { animation-delay: 0.15s; }
+.animate:nth-child(5) { animation-delay: 0.2s; }
+.animate:nth-child(6) { animation-delay: 0.25s; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="header-inner">
+      <div class="logo">
+        <div class="logo-mark">I</div>
+        <div class="logo-text">
+          <h1>ImmoScore</h1>
+          <p>Analyseur d'investissement immobilier</p>
+        </div>
+      </div>
+      <div class="header-meta">Mise à jour : <span>2026</span><br>Marché : France</div>
+    </div>
+  </header>
+
+  <div class="layout">
+
+    <!-- FORM -->
+    <div class="form-panel">
+      <div class="panel">
+
+        <div class="panel-section">
+          <div class="section-header">
+            <div class="section-icon">🏠</div>
+            <span class="section-label">Le bien</span>
+          </div>
+          <div class="fields">
+            <div class="field"><label>Prix net vendeur (€)</label><input type="number" id="prix" value="295000"></div>
+            <div class="field"><label>Surface (m²)</label><input type="number" id="surface" value="86"></div>
+            <div class="field"><label>Honoraires agence (€)</label><input type="number" id="agence" value="0"></div>
+            <div class="field"><label>Frais de rénovation (€)</label><input type="number" id="renov" value="0"></div>
+            <div class="field"><label>Valeur marché estimée (€)</label><input type="number" id="valeur" value="330000"></div>
+            <div class="field">
+              <label>Ville</label>
+              <select id="ville">
+                <option value="Lyon">Lyon — 17 €/m²</option>
+                <option value="Grenoble">Grenoble — 14 €/m²</option>
+                <option value="Chambery" selected>Chambéry — 13 €/m²</option>
+                <option value="Annecy">Annecy — 18 €/m²</option>
+                <option value="Villeurbanne">Villeurbanne — 16 €/m²</option>
+                <option value="Valence">Valence — 12 €/m²</option>
+                <option value="StEtienne">Saint-Étienne — 11 €/m²</option>
+                <option value="Annemasse">Annemasse — 19 €/m²</option>
+                <option value="Thonon">Thonon-les-Bains — 17 €/m²</option>
+                <option value="Bron">Bron — 15 €/m²</option>
+                <option value="Autre">Autre ville — 13 €/m²</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <div class="section-header">
+            <div class="section-icon">🏦</div>
+            <span class="section-label">Financement</span>
+          </div>
+          <div class="fields">
+            <div class="field"><label>Apport (€)</label><input type="number" id="apport" value="26325"></div>
+            <div class="field"><label>Durée (années)</label><input type="number" id="duree" value="25"></div>
+            <div class="field"><label>Taux d'intérêt (%)</label><input type="number" id="taux" value="3.5" step="0.05"></div>
+            <div class="field"><label>Taux assurance (%)</label><input type="number" id="assurance" value="0.22" step="0.01"></div>
+            <div class="field"><label>Frais de dossier (€)</label><input type="number" id="frais_dossier" value="700"></div>
+            <div class="field"><label>Frais de garantie (€)</label><input type="number" id="frais_garantie" value="3500"></div>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <div class="section-header">
+            <div class="section-icon">💶</div>
+            <span class="section-label">Revenus & charges</span>
+          </div>
+          <div class="fields">
+            <div class="field"><label>Loyer brut mensuel (€)</label><input type="number" id="loyer" value="790"></div>
+            <div class="field"><label>Vacance locative (%)</label><input type="number" id="vacance" value="2" step="0.5"></div>
+            <div class="field"><label>Charges copro/an (€)</label><input type="number" id="copro" value="1000"></div>
+            <div class="field"><label>Taxe foncière/an (€)</label><input type="number" id="tf" value="800"></div>
+            <div class="field"><label>Assurance PNO/an (€)</label><input type="number" id="pno" value="400"></div>
+            <div class="field"><label>Comptabilité/an (€)</label><input type="number" id="compta" value="400"></div>
+            <div class="field"><label>Gestion locative (%)</label><input type="number" id="gestion" value="0" step="1"></div>
+            <div class="field"><label>Autres charges/an (€)</label><input type="number" id="autres" value="0"></div>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <div class="section-header">
+            <div class="section-icon">📊</div>
+            <span class="section-label">Fiscalité</span>
+          </div>
+          <div class="fields">
+            <div class="field">
+              <label>TMI</label>
+              <select id="tmi">
+                <option value="0">0%</option>
+                <option value="11">11%</option>
+                <option value="30" selected>30%</option>
+                <option value="41">41%</option>
+                <option value="45">45%</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Type de location</label>
+              <select id="type_loc">
+                <option value="meuble" selected>Meublée (LMNP)</option>
+                <option value="nue">Location nue</option>
+              </select>
+            </div>
+            <div class="field full">
+              <label>Régime fiscal</label>
+              <select id="regime">
+                <option value="reel" selected>Régime réel (IR)</option>
+                <option value="micro_bic">Micro-BIC (50%)</option>
+                <option value="micro_foncier">Micro-foncier (30%)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <button class="calc-btn" onclick="calculate()">Analyser ce projet →</button>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- RESULTS -->
+    <div class="results-panel" id="results-panel">
+      <div class="placeholder" id="placeholder">
+        <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
+          <rect x="4" y="20" width="40" height="24" rx="3" stroke="white" stroke-width="2"/>
+          <path d="M4 28H44" stroke="white" stroke-width="2"/>
+          <path d="M12 20V14C12 8.477 16.477 4 22 4H26C31.523 4 36 8.477 36 14V20" stroke="white" stroke-width="2"/>
+          <circle cx="24" cy="34" r="3" fill="white"/>
+        </svg>
+        <h3>Votre analyse apparaîtra ici</h3>
+        <p>Renseignez les informations du bien à gauche puis cliquez sur Analyser.</p>
+      </div>
+    </div>
+
+  </div>
+
+  <footer>ImmoScore — Outil indicatif, ne constitue pas un conseil financier professionnel.</footer>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+const VILLES_LOYER = {
+  Lyon:17, Grenoble:14, Chambery:13, Annecy:18,
+  Villeurbanne:16, Valence:12, StEtienne:11,
+  Annemasse:19, Thonon:17, Bron:15, Autre:13
+};
+
+let chartInstance = null;
+
+function v(id){ return parseFloat(document.getElementById(id).value)||0; }
+function vs(id){ return document.getElementById(id).value; }
+function fmt(n, decimals=0){ return Number(n.toFixed(decimals)).toLocaleString('fr-FR'); }
+function fmtEur(n){ return fmt(n) + ' €'; }
+function fmtPct(n){ return (n*100).toFixed(2) + '%'; }
+
+function computeNotarialFees(prix){
+  return prix <= 100000 ? prix * 0.083 : prix * 0.075;
+}
+
+function buildAmortTable(montantPret, tauxMensuel, dureeMois, assuranceMensuelle){
+  const rows = [];
+  let solde = montantPret;
+  const mensBase = tauxMensuel > 0
+    ? montantPret * tauxMensuel / (1 - Math.pow(1+tauxMensuel, -dureeMois))
+    : montantPret / dureeMois;
+
+  for(let i=1; i<=dureeMois; i++){
+    const interet = solde * tauxMensuel;
+    const capital = mensBase - interet;
+    solde = Math.max(0, solde - capital);
+    rows.push({
+      n: i,
+      annee: Math.ceil(i/12),
+      mensualite: mensBase + assuranceMensuelle,
+      capital: capital,
+      interet: interet,
+      assurance: assuranceMensuelle,
+      solde: solde
+    });
+  }
+  return rows;
+}
+
+function calculate(){
+  const prix = v('prix'), surface = v('surface'), agence = v('agence'), renov = v('renov');
+  const valeur = v('valeur'), apport = v('apport'), dureeAns = v('duree');
+  const tauxAn = v('taux')/100, assuranceAn = v('assurance')/100;
+  const loyer = v('loyer'), vacance = v('vacance')/100;
+  const copro = v('copro'), tf = v('tf'), pno = v('pno'), compta = v('compta');
+  const gestionPct = v('gestion')/100, autres = v('autres');
+  const tmi = parseInt(vs('tmi'))/100;
+  const type_loc = vs('type_loc'), regime = vs('regime');
+
+  const fraisNotaire = computeNotarialFees(prix);
+  const fraisDossier = v('frais_dossier'), fraisGarantie = v('frais_garantie');
+  const coutTotal = prix + agence + fraisNotaire + fraisDossier + fraisGarantie + renov;
+  const montantPret = coutTotal - apport;
+
+  const tauxMensuel = tauxAn / 12;
+  const dureeMois = dureeAns * 12;
+  const assuranceMensuelle = montantPret * assuranceAn / 12;
+
+  const mensBase = tauxMensuel > 0
+    ? montantPret * tauxMensuel / (1 - Math.pow(1+tauxMensuel, -dureeMois))
+    : montantPret / dureeMois;
+  const mensualite = mensBase + assuranceMensuelle;
+
+  const loyerNetMensuel = loyer * (1 - vacance);
+  const gestionMensuel = loyerNetMensuel * gestionPct;
+  const chargesAnnuelles = copro + tf + pno + compta + autres + gestionMensuel * 12;
+  const chargesMensuelles = chargesAnnuelles / 12;
+
+  let impotMensuel = 0;
+  const revBrutAn = loyerNetMensuel * 12;
+  if(regime === 'reel'){
+    impotMensuel = 0; // Amortissement LMNP compense généralement
+  } else if(regime === 'micro_bic'){
+    impotMensuel = revBrutAn * 0.5 * (tmi + 0.172) / 12;
+  } else {
+    impotMensuel = revBrutAn * 0.7 * (tmi + 0.172) / 12;
+  }
+
+  const cashflowNet = loyerNetMensuel - mensualite - chargesMensuelles - impotMensuel;
+  const rentaBrute = (loyer * 12) / coutTotal;
+  const rentaNette = (loyerNetMensuel * 12 - chargesAnnuelles) / coutTotal;
+  const rentaNetteApresImpot = (loyerNetMensuel * 12 - chargesAnnuelles - impotMensuel * 12) / coutTotal;
+  const plusValue = valeur - coutTotal;
+  const ratioLoyer = mensualite > 0 ? loyerNetMensuel / mensualite : 0;
+  const prixM2 = prix / surface;
+  const loyerM2 = loyer / surface;
+
+  const loyer_ref = VILLES_LOYER[vs('ville')] || 13;
+  const loyer_marche = loyer_ref * surface;
+
+  // TRI simplifié (années 1..25)
+  const amortTable = buildAmortTable(montantPret, tauxMensuel, dureeMois, assuranceMensuelle);
+
+  // SCORES
+  const scores = {};
+  const rn = rentaNette * 100;
+  scores.renta = { val: rn>=6?4:rn>=4.5?3:rn>=3?2:rn>=2?1:0, max:4, lbl:'Rentabilité nette' };
+  const cfS = cashflowNet>=0?4:cashflowNet>=-150?3:cashflowNet>=-350?2:cashflowNet>=-600?1:0;
+  scores.cf = { val:cfS, max:4, lbl:'Cash-flow mensuel' };
+  const pvP = plusValue/coutTotal;
+  scores.pv = { val:pvP>=0.12?3:pvP>=0.04?2:pvP>=0?1:0, max:3, lbl:'Décote d\'achat' };
+  const loyerRatio = loyer/loyer_marche;
+  scores.loyer = { val:loyerRatio>=1?3:loyerRatio>=0.85?2:loyerRatio>=0.7?1:0, max:3, lbl:'Loyer vs marché' };
+  const apportPct = apport/coutTotal;
+  scores.apport = { val:apportPct>=0.15?2:apportPct>=0.08?1:0, max:2, lbl:'Niveau d\'apport' };
+  const effortS = ratioLoyer>=1?2:ratioLoyer>=0.85?1:0;
+  scores.effort = { val:effortS, max:2, lbl:'Couverture mensualité' };
+  const fiscalS = (regime==='reel'&&type_loc==='meuble')?2:1;
+  scores.fiscal = { val:fiscalS, max:2, lbl:'Optimisation fiscale' };
+
+  const totalS = Object.values(scores).reduce((a,x)=>a+x.val,0);
+  const totalM = Object.values(scores).reduce((a,x)=>a+x.max,0);
+  const note = (totalS/totalM)*20;
+
+  // CASHFLOW PROJECTION 25 ans
+  const cfAnnuel = [], labels = [];
+  let loyerAnn = loyerNetMensuel * 12;
+  let chargesAnn = chargesAnnuelles;
+  for(let yr=1; yr<=Math.min(dureeAns,25); yr++){
+    const mensAnnee = mensualite * 12;
+    const impotAnn = impotMensuel * 12;
+    const cf = loyerAnn - mensAnnee - chargesAnn - impotAnn;
+    cfAnnuel.push(Math.round(cf));
+    labels.push('An '+yr);
+    loyerAnn *= 1.01;
+    chargesAnn *= 1.01;
+  }
+
+  renderResults({
+    note, scores, cashflowNet, rentaBrute, rentaNette, rentaNetteApresImpot,
+    mensualite, loyer, loyerNetMensuel, chargesMensuelles, impotMensuel,
+    plusValue, prixM2, loyerM2, coutTotal, montantPret,
+    fraisNotaire, apport, apportPct,
+    loyer_marche, loyer_ref, loyerRatio,
+    ratioLoyer, tmi, regime, type_loc,
+    cfAnnuel, labels, amortTable,
+    dureeAns, surface, valeur
+  });
+}
+
+function renderResults(d){
+  const panel = document.getElementById('results-panel');
+  const noteColor = d.note>=14?'#4caf7d':d.note>=10?'#e8954a':'#e05555';
+  const verdictLabel = d.note>=15?'Excellent projet':d.note>=12?'Bon projet':d.note>=8?'Projet moyen':'Projet risqué';
+  const verdictBg = d.note>=14?'var(--green-bg)':d.note>=10?'var(--orange-bg)':'var(--red-bg)';
+  const verdictColor = d.note>=14?'var(--green)':d.note>=10?'var(--orange)':'var(--red)';
+
+  const pct = (d.note/20)*100;
+  const r=46, circ=2*Math.PI*r;
+  const dash = circ * pct/100;
+
+  const scoreDetailHTML = Object.values(d.scores).map(s=>{
+    const p = s.max>0?(s.val/s.max)*100:0;
+    const c = p>=67?'#4caf7d':p>=34?'#e8954a':'#e05555';
+    return `<div class="bar-row">
+      <span class="bar-lbl">${s.lbl}</span>
+      <div class="bar-track"><div class="bar-fill" style="width:0%;background:${c}" data-w="${p}"></div></div>
+      <span class="bar-val">${s.val}/${s.max}</span>
+    </div>`;
+  }).join('');
+
+  const metricsHTML = [
+    {val:`${d.cashflowNet>=0?'+':''}${fmt(d.cashflowNet)} €`, lbl:'Cash-flow/mois', cls:d.cashflowNet>=0?'positive':'negative'},
+    {val:`${(d.rentaNette*100).toFixed(2)}%`, lbl:'Rentabilité nette', cls:'neutral'},
+    {val:`${fmt(d.mensualite)} €`, lbl:'Mensualité totale', cls:''},
+    {val:`${fmt(d.plusValue)} €`, lbl:'Plus-value latente', cls:d.plusValue>=0?'positive':'negative'},
+    {val:`${fmt(d.loyerNetMensuel)} €`, lbl:'Loyer net/mois', cls:''},
+    {val:`${fmt(d.prixM2)} €/m²`, lbl:"Prix d'achat/m²", cls:''},
+    {val:`${d.loyerM2.toFixed(1)} €/m²`, lbl:'Loyer/m²', cls:''},
+    {val:`${fmt(d.coutTotal)} €`, lbl:'Coût total projet', cls:''},
+  ].map(m=>`<div class="metric-card ${m.cls}">
+    <div class="metric-val">${m.val}</div>
+    <div class="metric-lbl">${m.lbl}</div>
+  </div>`).join('');
+
+  const tips = [];
+  if(d.cashflowNet<0) tips.push({cls:'bad',txt:`Cash-flow négatif de ${fmt(Math.abs(d.cashflowNet))} €/mois. Pour l'équilibrer : négociez le prix de ${fmt(Math.abs(d.cashflowNet)*d.mensualite/d.loyerNetMensuel*12/0.035)} € de moins, ou augmentez le loyer de ${fmt(Math.abs(d.cashflowNet))} €.`});
+  else tips.push({cls:'good',txt:`Cash-flow positif de ${fmt(d.cashflowNet)} €/mois. Le bien s'autofinance intégralement.`});
+  if(d.rentaNette<0.035) tips.push({cls:'bad',txt:`Rentabilité nette de ${(d.rentaNette*100).toFixed(2)}% (cible : >4%). Cherchez à réduire les charges ou renégocier le prix d'achat.`});
+  else if(d.rentaNette>=0.05) tips.push({cls:'good',txt:`Excellente rentabilité nette de ${(d.rentaNette*100).toFixed(2)}%. Supérieure aux standards du marché.`});
+  else tips.push({cls:'warn',txt:`Rentabilité nette de ${(d.rentaNette*100).toFixed(2)}%, dans la moyenne. Visez >5% pour plus de marge de sécurité.`});
+  if(d.loyerRatio<0.85) tips.push({cls:'warn',txt:`Loyer (${fmt(d.loyer)} €) inférieur au marché local estimé (~${fmt(d.loyer_marche)} € à ${d.loyer_ref} €/m²). Potentiel de revalorisation à venir.`});
+  else if(d.loyerRatio>=1) tips.push({cls:'good',txt:`Loyer conforme ou supérieur au marché local (~${fmt(d.loyer_marche)} €). Bonne cohérence.`});
+  if(d.plusValue>0) tips.push({cls:'good',txt:`Vous achetez ${fmt(d.plusValue)} € en dessous de la valeur de marché estimée. Marge de sécurité sur le capital.`});
+  else tips.push({cls:'bad',txt:`Le coût total dépasse la valeur de marché estimée. Vérifiez l'estimation ou négociez davantage.`});
+  if(d.regime==='reel'&&d.type_loc==='meuble') tips.push({cls:'good',txt:`LMNP régime réel : fiscalité optimale via l'amortissement comptable (meuble + immeuble). Consultez un expert-comptable immobilier.`});
+  else if(d.tmi>=0.3&&d.type_loc==='nue') tips.push({cls:'warn',txt:`TMI à ${d.tmi*100}% en location nue : la location meublée LMNP au réel réduirait significativement votre charge fiscale.`});
+  if(d.apportPct<0.08) tips.push({cls:'warn',txt:`Apport de ${(d.apportPct*100).toFixed(1)}% : certaines banques exigent au minimum les frais de notaire (~7-8%). Anticipez un éventuel refus.`});
+  if(d.ratioLoyer<0.85) tips.push({cls:'bad',txt:`Le loyer ne couvre que ${(d.ratioLoyer*100).toFixed(0)}% de la mensualité. Effort d'épargne mensuel important.`});
+
+  const tipsHTML = tips.map(t=>`<div class="tip ${t.cls}"><div class="tip-dot"></div><span>${t.txt}</span></div>`).join('');
+
+  const amortRows = d.amortTable.filter((_,i)=>(i+1)%12===0).slice(0,10).map(r=>`<tr>
+    <td>Année ${r.annee}</td>
+    <td>${fmt(r.mensualite)} €</td>
+    <td class="td-green">${fmt(r.capital)} €</td>
+    <td class="td-red">${fmt(r.interet)} €</td>
+    <td>${fmt(r.assurance)} €</td>
+    <td>${fmt(r.solde)} €</td>
+  </tr>`).join('');
+
+  panel.innerHTML = `
+    <div class="score-hero animate">
+      <div class="score-circle">
+        <svg viewBox="0 0 110 110"><circle cx="55" cy="55" r="46" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="8"/><circle cx="55" cy="55" r="46" fill="none" stroke="${noteColor}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${(2*Math.PI*46).toFixed(1)}" stroke-dashoffset="${(2*Math.PI*46*(1-d.note/20)).toFixed(1)}" style="transition:stroke-dashoffset 0.8s cubic-bezier(.16,1,.3,1)"/></svg>
+        <div class="score-num" style="color:${noteColor}">${d.note.toFixed(1)}</div>
+        <div class="score-denom">/20</div>
+      </div>
+      <div class="score-right">
+        <div class="score-title">Score du projet</div>
+        <div class="score-subtitle">${d.surface} m² · ${fmtEur(d.coutTotal)} coût total · ${d.dureeAns} ans</div>
+        <span class="verdict-pill" style="background:${verdictBg};color:${verdictColor}">${verdictLabel}</span>
+        <div class="score-bars">${scoreDetailHTML}</div>
+      </div>
+    </div>
+
+    <div class="metrics-grid animate">
+      ${metricsHTML}
+    </div>
+
+    <div class="chart-card animate">
+      <div class="chart-title">Projection du cash-flow annuel</div>
+      <canvas id="cfChart" height="180"></canvas>
+    </div>
+
+    <div class="tips-card animate">
+      <div class="tips-title">Recommandations</div>
+      <div class="tips-list">${tipsHTML}</div>
+    </div>
+
+    <div class="table-card animate">
+      <div class="table-head">
+        <span class="chart-title" style="margin:0">Tableau d'amortissement (récap. annuel)</span>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr>
+            <th>Période</th><th>Mensualité</th><th>Capital</th><th>Intérêts</th><th>Assurance</th><th>Capital restant</th>
+          </tr></thead>
+          <tbody id="amort-tbody">${amortRows}</tbody>
+        </table>
+      </div>
+      <button class="show-more-btn" onclick="showAllAmort()" id="show-more-btn">Voir toutes les années →</button>
+    </div>
+  `;
+
+  window._allAmortRows = d.amortTable.filter((_,i)=>(i+1)%12===0).map(r=>`<tr>
+    <td>Année ${r.annee}</td>
+    <td>${fmt(r.mensualite)} €</td>
+    <td class="td-green">${fmt(r.capital)} €</td>
+    <td class="td-red">${fmt(r.interet)} €</td>
+    <td>${fmt(r.assurance)} €</td>
+    <td>${fmt(r.solde)} €</td>
+  </tr>`).join('');
+
+  // Animate bars
+  setTimeout(()=>{
+    document.querySelectorAll('.bar-fill[data-w]').forEach(el=>{
+      el.style.width = el.dataset.w + '%';
+    });
+  }, 100);
+
+  // Chart
+  if(chartInstance) chartInstance.destroy();
+  const ctx = document.getElementById('cfChart').getContext('2d');
+  chartInstance = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: d.labels,
+      datasets: [{
+        label: 'Cash-flow annuel (€)',
+        data: d.cfAnnuel,
+        backgroundColor: d.cfAnnuel.map(v=>v>=0?'rgba(76,175,125,0.5)':'rgba(224,85,85,0.5)'),
+        borderColor: d.cfAnnuel.map(v=>v>=0?'#4caf7d':'#e05555'),
+        borderWidth: 1,
+        borderRadius: 4,
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: ctx => `  ${ctx.parsed.y>=0?'+':''}${fmt(ctx.parsed.y)} €`
+          },
+          backgroundColor: '#1e2128',
+          borderColor: 'rgba(255,255,255,0.1)',
+          borderWidth: 1,
+          titleColor: '#f0ede8',
+          bodyColor: '#8a8a8a',
+          titleFont: { family:'Outfit', size:12 },
+          bodyFont: { family:'DM Mono', size:12 }
+        }
+      },
+      scales: {
+        x: {
+          grid: { color:'rgba(255,255,255,0.04)' },
+          ticks: { color:'#555', font:{ family:'Outfit', size:11 } }
+        },
+        y: {
+          grid: { color:'rgba(255,255,255,0.04)' },
+          ticks: {
+            color:'#555',
+            font:{ family:'DM Mono', size:11 },
+            callback: v=>`${v>=0?'+':''}${fmt(v)} €`
+          }
+        }
+      }
+    }
+  });
+}
+
+function showAllAmort(){
+  document.getElementById('amort-tbody').innerHTML = window._allAmortRows;
+  document.getElementById('show-more-btn').style.display = 'none';
+}
+
+// Auto-calculate on load
+window.addEventListener('DOMContentLoaded', calculate);
+</script>
+</body>
+</html>
